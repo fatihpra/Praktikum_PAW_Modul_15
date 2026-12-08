@@ -8,6 +8,10 @@ use App\Models\Position;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RealRashid\SweetAlert\Facades\Alert;
+use App\Exports\EmployeesExport;
+use Maatwebsite\Excel\Facades\Excel;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class EmployeeController extends Controller
 {
@@ -18,12 +22,24 @@ class EmployeeController extends Controller
     {
         $pageTitle = 'Employee List';
 
-        $employees = Employee::all();
+        return view('employee.index', compact('pageTitle'));
+    }
 
-        return view('employee.index', [
-            'pageTitle' => $pageTitle,
-            'employees' => $employees
-        ]);
+    /**
+     * Get employee data for DataTables server-side.
+     */
+    public function getData(Request $request)
+    {
+        $employees = Employee::with('position');
+
+        if ($request->ajax()) {
+            return datatables()->of($employees)
+                ->addIndexColumn()
+                ->addColumn('actions', function($employee) {
+                    return view('employee.actions', compact('employee'));
+                })
+                ->toJson();
+        }
     }
 
     /**
@@ -87,6 +103,8 @@ class EmployeeController extends Controller
         }
 
         $employee->save();
+
+        Alert::success('Added Successfully', 'Employee Data Added Successfully.');
 
         return redirect()->route('employees.index');
     }
@@ -154,7 +172,6 @@ class EmployeeController extends Controller
         $file = $request->file('cv');
 
         if ($file != null) {
-
             // Hapus CV lama
             if ($employee->encrypted_filename != null) {
                 Storage::delete('files/' . $employee->encrypted_filename);
@@ -171,6 +188,8 @@ class EmployeeController extends Controller
         }
 
         $employee->save();
+
+        Alert::success('Changed Successfully', 'Employee Data Changed Successfully.');
 
         return redirect()->route('employees.index');
     }
@@ -190,6 +209,8 @@ class EmployeeController extends Controller
 
         // Hapus data employee
         $employee->delete();
+
+        Alert::success('Deleted Successfully', 'Employee Data Deleted Successfully.');
 
         return redirect()->route('employees.index');
     }
@@ -216,5 +237,19 @@ class EmployeeController extends Controller
         }
 
         abort(404);
+    }
+
+    public function exportExcel()
+    {
+    return Excel::download(new EmployeesExport, 'employees.xlsx');
+    }
+
+    public function exportPdf()
+    {
+    $employees = Employee::all();
+
+    $pdf = Pdf::loadView('employee.export_pdf', compact('employees'));
+
+    return $pdf->download('employees.pdf');
     }
 }

@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Http\Request;
@@ -21,10 +20,17 @@ Route::middleware('auth')->group(function () {
 
     Route::get('profile', ProfileController::class)->name('profile');
 
+    // DataTables Server-Side
+    Route::get('getEmployees', [EmployeeController::class, 'getData'])->name('employees.getData');
+
+    Route::get('exportExcel', [EmployeeController::class, 'exportExcel'])->name('employees.exportExcel');
+
+    Route::get('exportPdf', [EmployeeController::class, 'exportPdf'])->name('employees.exportPdf');
+
     Route::resource('employees', EmployeeController::class);
 
     Route::get('download-file/{employeeId}', [EmployeeController::class, 'downloadFile'])
-    ->name('employees.downloadFile');
+        ->name('employees.downloadFile');
 
     Route::post('logout', [LoginController::class, 'logout'])->name('logout');
 

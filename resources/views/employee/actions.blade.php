@@ -9,7 +9,12 @@
     </a>
 
     <div>
-        <form action="{{ route('employees.destroy', ['employee' => $employee->id]) }}" method="POST">
+        <form
+            action="{{ route('employees.destroy', ['employee' => $employee->id]) }}"
+            method="POST"
+            data-confirm-delete
+            data-confirm-title="Delete {{ $employee->firstname.' '.$employee->lastname }}?"
+        >
             @csrf
             @method('delete')
             <button type="submit" class="btn btn-outline-dark btn-sm me-2">
